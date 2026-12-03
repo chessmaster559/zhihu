@@ -108,6 +108,19 @@ int main() {
     CHECK(!pet.OnUserText("他跟我说你好", 64000));
     CHECK(pet.current().action == PetAction::Idle);
     CHECK(pet.OnUserText("说出睡觉", 65000));
+    CHECK(pet.current().action == PetAction::Sleeping);
+    CHECK(pet.OnUserText("今天不想去休息", 65100));
+    CHECK(pet.current().action == PetAction::Idle);
+    CHECK(pet.OnUserText("我想休息一下", 65200));
+    CHECK(pet.current().action == PetAction::Sleeping);
+    CHECK(pet.OnUserText("别去休息", 65300));
+    CHECK(pet.current().action == PetAction::Idle);
+    CHECK(pet.OnUserText("好累啊，先去睡觉吧！", 65400));
+    CHECK(pet.current().action == PetAction::Sleeping);
+    CHECK(pet.OnUserText("不用睡觉，我再聊聊", 65500));
+    CHECK(pet.current().action == PetAction::Idle);
+    CHECK(pet.OnUserText("不要再聊了，我先去休息", 65600));
+    CHECK(pet.current().action == PetAction::Sleeping);
     CHECK(pet.OnUserActivity(66000));  // Wake word also wakes pet.
     CHECK(pet.current().action == PetAction::Idle);
     CHECK(!pet.Tick(75999));

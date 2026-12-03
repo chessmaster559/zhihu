@@ -40,6 +40,32 @@ bool StartsWith(const char* text, const char* command) {
     while (*command) { if (*text++ != *command++) return false; }
     return true;
 }
+bool HasSleepKeyword(const char* command) {
+    const char* const keywords[] = {"睡觉", "休息"};
+    const char* const negations[] = {"不要", "不想", "不用", "别"};
+    for (const char* kw : keywords) {
+        for (const char* p = command; *p; ++p) {
+            if (!StartsWith(p, kw)) {
+                continue;
+            }
+            // 仅检查关键词前 12 字节（最多约 4 个汉字），避免前文无关句子的否定词误伤
+            const char* win_start = (p - command > 12) ? (p - 12) : command;
+            bool negated = false;
+            for (const char* q = win_start; q < p && !negated; ++q) {
+                for (const char* neg : negations) {
+                    if (StartsWith(q, neg)) {
+                        negated = true;
+                        break;
+                    }
+                }
+            }
+            if (!negated) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 // 固定缓冲，不复制任意长度的云端文本。UTF-8 中文标点按完整码点跳过。
 // 返回 false 表示超长；仍可识别开头的“帮我”，但不能误判成完整短口令。
 bool Normalize(const std::string& text, char (&out)[96]) {
@@ -163,8 +189,8 @@ bool PetController::OnUserText(const std::string& text, uint32_t now_ms) {
     const bool complete = Normalize(text, command);
     if (command[0] == 0) return false;
     const bool changed = OnUserActivity(now_ms);
-    // REVIEW[PET-COMMAND] 仅处理 STT 用户文本；不匹配助手回复或否定句中的子串。
-    if (complete && (Equal(command, "睡觉") || Equal(command, "说出睡觉"))) {
+    // REVIEW[PET-COMMAND] 仅处理 STT 用户文本；在 96 字节限制内匹配睡觉/休息并排除邻近否定词。
+    if (complete && HasSleepKeyword(command)) {
         transient_active_ = false;
         idle_policy_.SleepNow();
         idle_animation_ = IdleAnimation::Sleep;
